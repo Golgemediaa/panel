@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon API Sorgu Sitesi</title>
+<style>
+/* Temel stiller */
+body, html {
+    margin: 0;
+    padding: 0;
+    font-family: sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    background: #000;
+    cursor: none;
+}
+canvas#particleCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 0;
+}
+.container {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%,-50%);
+    background: rgba(0,0,0,0.85);
+    border-radius: 15px;
+    padding: 40px;
+    width: 350px;
+    height: 400px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 2;
+}
+h2 {
+    color: #fff;
+    text-align: center;
+    margin-bottom: 30px;
+    font-size: 28px;
+}
+input {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-size: 16px;
+}
+input:focus {
+    outline: none;
+    background: rgba(255,255,255,0.2);
+}
+button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 15px;
+    border: none;
+    border-radius: 8px;
+    background: #ff0040;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+}
+button:hover { transform: scale(1.05); }
+.toggle-link {
+    display: block;
+    text-align: center;
+    margin-top: 20px;
+    color: #fff;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.message {
+    color: #ff0040;
+    margin-top: 10px;
+    text-align: center;
+    font-weight: bold;
+}
+.hidden { display: none; }
+
+/* Ana sayfa ve sidebar */
+.main-page {
+    display: none;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+}
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 250px;
+    height: 100%;
+    background: rgba(255,0,64,0.1);
+    border-right: 2px solid #ff0040;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 20px;
+    overflow-y: auto;
+    z-index: 2;
+}
+.sidebar .btn-container {
+    width: 100%;
+    padding: 5px 10px;
+    margin-bottom: 5px;
+}
+.sidebar .btn-container span {
+    display: block;
+    color: #fff;
+    font-size: 12px;
+    margin-bottom: 3px;
+}
+.sidebar button {
+    width: 220px;
+    margin: 0 0 10px 0;
+    text-align: left;
+    padding-left: 10px;
+}
+
+/* API form container */
+.api-form-container {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    z-index: 5;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 50px;
+    overflow:auto;
+}
+.api-form-container.active { display: flex; }
+.api-form-container h2 { color:#ff0040;margin-bottom:20px;}
+.api-form-container form {display:flex;flex-direction:column;width:400px;max-width:90%;}
+.api-form-container table {width:90%;margin-top:20px;border-collapse:collapse;}
+.api-form-container table, th, td {border:1px solid #ff0040;}
+.api-form-container th, td {padding:8px;color:#fff;text-align:left;}
+.api-form-container th {background:#330000;}
+</style>
+</head>
+<body>
+
+<canvas id="particleCanvas"></canvas>
+
+<div class="container">
+    <h2 id="form-title">Giriş Yap</h2>
+    <div class="message" id="login-message"></div>
+    <form id="login-form">
+        <input type="text" id="login-username" placeholder="Kullanıcı Adı" required>
+        <input type="password" id="login-password" placeholder="Şifre" required>
+        <button type="submit">Giriş</button>
+        <span class="toggle-link" onclick="toggleForm()">Hesabın yok mu? Kayıt Ol</span>
+    </form>
+    <form id="register-form" class="hidden">
+        <input type="text" id="register-username" placeholder="Kullanıcı Adı" required>
+        <input type="email" id="register-email" placeholder="Email" required>
+        <input type="password" id="register-password" placeholder="Şifre" required>
+        <input type="password" id="register-password2" placeholder="Şifre Tekrar" required>
+        <button type="submit">Kayıt Ol</button>
+        <span class="toggle-link" onclick="toggleForm()">Zaten üye misin? Giriş Yap</span>
+    </form>
+</div>
+
+<div class="main-page">
+    <div class="sidebar" id="sidebar">
+        <div class="btn-container"><span>Ad Soyad Sorgulama</span><button onclick="openForm('adsoyad')">Ad Soyad</button></div>
+        <div class="btn-container"><span>Ad Soyad + İl Sorgulama</span><button onclick="openForm('adsoyadil')">Ad Soyad + İl</button></div>
+        <div class="btn-container"><span>Ad Soyad + İl + İlçe Sorgulama</span><button onclick="openForm('adsoyadilce')">Ad Soyad + İl + İlçe</button></div>
+        <div class="btn-container"><span>TC Kimlik Sorgulama</span><button onclick="openForm('tc')">TC</button></div>
+        <div class="btn-container"><span>GSM-TC Sorgulama</span><button onclick="openForm('gsmtc')">GSM-TC</button></div>
+        <div class="btn-container"><span>Aile Sıra No Sorgulama</span><button onclick="openForm('aile')">Aile Sıra No</button></div>
+        <div class="btn-container"><span>İBAN Sorgulama</span><button onclick="openForm('iban')">İBAN</button></div>
+        <div class="btn-container"><span>Sicil Sorgulama</span><button onclick="openForm('sicil')">Sicil</button></div>
+    </div>
+</div>
+
+<script>
+// Kullanıcı yönetimi
+const usersDB = [];
+const loginForm = document.getElementById('login-form');
+const registerForm = document.getElementById('register-form');
+const formTitle = document.getElementById('form-title');
+const container = document.querySelector('.container');
+const mainPage = document.querySelector('.main-page');
+const loginMessage = document.getElementById('login-message');
+
+function toggleForm(){
+    loginForm.classList.toggle('hidden');
+    registerForm.classList.toggle('hidden');
+    formTitle.textContent = loginForm.classList.contains('hidden') ? 'Kayıt Ol' : 'Giriş Yap';
+    loginMessage.textContent='';
+}
+
+loginForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const username = document.getElementById('login-username').value;
+    const password = document.getElementById('login-password').value;
+    const user = usersDB.find(u=>u.username===username);
+    if(!user){ loginMessage.textContent='Lütfen kayıt olun!'; toggleForm(); return; }
+    if(user.password!==password){ loginMessage.textContent='Şifre hatalı!'; return; }
+    container.style.display='none';
+    mainPage.style.display='block';
+    initParticles();
+});
+
+registerForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const username = document.getElementById('register-username').value;
+    const email = document.getElementById('register-email').value;
+    const password = document.getElementById('register-password').value;
+    const password2 = document.getElementById('register-password2').value;
+    if(password!==password2){ alert('Şifreler uyuşmuyor'); return; }
+    usersDB.push({username,email,password});
+    alert('Kayıt başarılı! Giriş ekranına yönlendiriliyorsunuz');
+    toggleForm();
+});
+
+// Neon partiküller
+const canvas = document.getElementById('particleCanvas');
+const ctx = canvas.getContext('2d');
+let particles=[], mouse={x:null,y:null,radius:120};
+canvas.addEventListener('mousemove', e => { mouse.x=e.x; mouse.y=e.y; });
+canvas.addEventListener('mouseleave', e => { mouse.x=null; mouse.y=null; });
+let hue=0;
+
+function initParticles(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    particles=[];
+    for(let i=0;i<100;i++){
+        let x = Math.random()*canvas.width;
+        let y = Math.random()*canvas.height;
+        let dx = (Math.random()-0.5)*1;
+        let dy = (Math.random()-0.5)*1;
+        particles.push({x,y,dx,dy});
+    }
+    animateParticles();
+}
+
+function animateParticles(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    hue+=0.5;
+    let color=`hsl(${hue%360},100%,50%)`;
+    for(let i=0;i<particles.length;i++){
+        let p=particles[i];
+        p.x+=p.dx; p.y+=p.dy;
+        if(p.x<0||p.x>canvas.width) p.dx*=-1;
+        if(p.y<0||p.y>canvas.height) p.dy*=-1;
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,2,0,Math.PI*2);
+        ctx.fillStyle=color;
+        ctx.shadowBlur=15;
+        ctx.shadowColor=color;
+        ctx.fill();
+        ctx.closePath();
+        for(let j=i+1;j<particles.length;j++){
+            let p2=particles[j];
+            let dist=Math.hypot(p.x-p2.x,p.y-p2.y);
+            if(dist<120){
+                if(mouse.x && mouse.y){
+                    let d1=Math.hypot(p.x-mouse.x,p.y-mouse.y);
+                    let d2=Math.hypot(p2.x-mouse.x,p2.y-mouse.y);
+                    if(d1<100||d2<100) continue;
+                }
+                ctx.beginPath();
+                ctx.moveTo(p.x,p.y);
+                ctx.lineTo(p2.x,p2.y);
+                ctx.strokeStyle=color;
+                ctx.lineWidth=2;
+                ctx.shadowBlur=10;
+                ctx.shadowColor=color;
+                ctx.stroke();
+                ctx.closePath();
+            }
+        }
+    }
+    // Sidebar ve butonlar renk
+    document.querySelectorAll('.sidebar, .sidebar button').forEach(el=>{
+        el.style.borderColor=color;
+        if(el.tagName==='BUTTON') el.style.background=color;
+    });
+    // Container gölgesi
+    document.querySelectorAll('.container').forEach(el=>{
+        el.style.boxShadow=`0 0 30px ${color},0 0 60px ${color} inset`;
+    });
+    requestAnimationFrame(animateParticles);
+}
+
+// Custom mouse
+let cursor = document.createElement('div');
+cursor.style.width='12px';
+cursor.style.height='12px';
+cursor.style.borderRadius='50%';
+cursor.style.position='fixed';
+cursor.style.pointerEvents='none';
+cursor.style.zIndex='9999';
+cursor.style.transform='translate(-50%,-50%)';
+document.body.appendChild(cursor);
+document.addEventListener('mousemove', e=>{
+    cursor.style.left=e.clientX+'px';
+    cursor.style.top=e.clientY+'px';
+});
+function animateCursorColor(){
+    cursor.style.background=`hsl(${hue%360},100%,50%)`;
+    requestAnimationFrame(animateCursorColor);
+}
+animateCursorColor();
+
+// Form açma
+function openForm(id){
+    document.querySelectorAll('.api-form-container').forEach(f=>f.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0,0);
+}
+</script>
+
+</body>
+</html>
